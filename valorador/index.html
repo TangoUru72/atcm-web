@@ -303,6 +303,9 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
       <label><input type="checkbox" value="mar"> Vistas al mar</label>
       <label><input type="checkbox" value="amueblado"> Amueblado</label>
     </fieldset>
+    <label>Referencia catastral (opcional, detalle profesional Catastro)
+      <input id="av-catastro" type="text" maxlength="20" placeholder="Ej.: 1234567AB1234C0001DE" autocomplete="off">
+    </label>
     <button type="submit" class="atcm-val-btn">Ver valoración orientativa</button>
   </form>
 
@@ -318,7 +321,7 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
 .atcm-val-modos button{background:transparent;border:1px solid #1c1a17;color:#1c1a17;padding:9px 14px;cursor:pointer;border-radius:3px;font:inherit}
 .atcm-val-modos button.activo{background:rgba(163,22,33,.88);border-color:rgba(163,22,33,.88);color:#fff}
 .atcm-val label{display:block;margin:0 0 12px;font-size:.95em}
-.atcm-val select,.atcm-val input[type=number]{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #bbb;border-radius:3px;background:#fff;color:#1c1a17;font:inherit}
+.atcm-val select,.atcm-val input[type=number],.atcm-val input[type=text]{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #bbb;border-radius:3px;background:#fff;color:#1c1a17;font:inherit}
 .atcm-val-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
 .atcm-val-extras{border:1px solid #ccc;border-radius:3px;margin:4px 0 16px;padding:10px 14px}
 .atcm-val-extras label{display:inline-block;margin:0 14px 6px 0}
@@ -385,9 +388,12 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
         +'<p class="grande">'+eur(n)+' / noche</p>'
         +'<p>En temporada, con una ocupación prudente del 55&nbsp;%, serían unos <strong>'+eur(n*30*0.55)+' al mes</strong> antes de gastos, limpieza y comisiones de plataforma. Fuera de temporada el precio por noche baja de forma notable.</p>';
     }
+    var rc=(document.getElementById('av-catastro').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+    if(rc){html+='<div id="atcm-catastro"><h3>Detalle profesional · Catastro</h3><p>Referencia catastral: <strong>'+rc+'</strong></p><p id="atcm-catastro-datos">Consultando datos no protegidos en Catastro…</p></div>';}
     html+='<p><small>Valoración orientativa según precios internos de ATCM para la zona. No es una tasación oficial ni un compromiso de alquiler o venta.</small></p>';
     document.getElementById('atcm-val-resultado').innerHTML='<div class="caja">'+html+'</div>';
     document.getElementById('atcm-val-resultado').scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(rc){fetch('https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC?RefCat='+encodeURIComponent(rc)).then(function(r){return r.json();}).then(function(d){var el=document.getElementById('atcm-catastro-datos');try{var b=d.consulta_dnprcResult.bico.bi;el.innerHTML='Superficie construida: <strong>'+(b.debi.sfc||'—')+' m²</strong> · Año de construcción: <strong>'+(b.debi.ant||'—')+'</strong> · Uso: <strong>'+(b.debi.luso||'—')+'</strong>';}catch(e){el.textContent='No se han podido leer los datos no protegidos de esa referencia en Catastro.';}}).catch(function(){var el=document.getElementById('atcm-catastro-datos');if(el)el.textContent='Catastro no ha respondido ahora; la referencia queda anotada en tu valoración.';});}
   });
 })();
 </script>
