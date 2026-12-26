@@ -303,10 +303,11 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
       <label><input type="checkbox" value="mar"> Vistas al mar</label>
       <label><input type="checkbox" value="amueblado"> Amueblado</label>
     </fieldset>
-    <label>Referencia catastral (opcional, detalle profesional Catastro)
-      <input id="av-catastro" type="text" maxlength="20" placeholder="Ej.: 1234567AB1234C0001DE" autocomplete="off">
+    <label>Dirección de la propiedad
+      <input id="av-direccion" type="text" maxlength="140" placeholder="Ej.: Calle Sierra Blanca 1, Marbella" autocomplete="street-address">
     </label>
-    <button type="submit" class="atcm-val-btn">Ver valoración orientativa</button>
+    <label class="atcm-val-autoriza"><input id="av-autoriza" type="checkbox" required> Autorizo a ATCM a usar la dirección y los datos que facilito solo para elaborar esta valoración y localizar la referencia catastral de la vivienda, que ATCM me facilitará como detalle profesional. Entiendo que esta autorización <strong>no tiene ninguna vinculación legal</strong>: no es un contrato ni un compromiso de alquiler, venta o gestión con ATCM.</label>
+    <button type="submit" class="atcm-val-btn">Autorizar y ver valoración orientativa</button>
   </form>
 
   <div id="atcm-val-resultado" aria-live="polite"></div>
@@ -330,7 +331,7 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
 #atcm-val-resultado .caja{border:1px solid #1c1a17;padding:16px 18px;border-radius:3px;background:#fff}
 #atcm-val-resultado h2{font-family:Georgia,serif;font-weight:500;margin:0 0 8px}
 #atcm-val-resultado .grande{font-size:1.7em;margin:6px 0}
-.atcm-val-rgpd{font-size:.82em;color:#555;margin:16px 0 0}
+.atcm-val-autoriza{font-size:.92em;line-height:1.5;border:1px solid #ddd;padding:12px;border-radius:3px}.atcm-val-autoriza input{margin-right:8px}.atcm-val-rgpd{font-size:.82em;color:#555;margin:16px 0 0}
 </style>
 <script>
 (function(){
@@ -388,12 +389,26 @@ class="post-8 page type-page status-publish ast-article-single" id="post-8" item
         +'<p class="grande">'+eur(n)+' / noche</p>'
         +'<p>En temporada, con una ocupación prudente del 55&nbsp;%, serían unos <strong>'+eur(n*30*0.55)+' al mes</strong> antes de gastos, limpieza y comisiones de plataforma. Fuera de temporada el precio por noche baja de forma notable.</p>';
     }
-    var rc=(document.getElementById('av-catastro').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-    if(rc){html+='<div id="atcm-catastro"><h3>Detalle profesional · Catastro</h3><p>Referencia catastral: <strong>'+rc+'</strong></p><p id="atcm-catastro-datos">Consultando datos no protegidos en Catastro…</p></div>';}
+    var dir=(document.getElementById('av-direccion').value||'').trim();
+    if(dir){html+='<div id="atcm-catastro"><h3>Detalle profesional · Catastro</h3><p>Dirección indicada: <strong>'+dir.replace(/</g,'&lt;')+'</strong></p><p id="atcm-catastro-datos">Localizando tu referencia catastral en Catastro a partir de la dirección…</p><p><small>Autorización sin vinculación legal: no es un contrato ni un compromiso de alquiler, venta o gestión con ATCM.</small></p></div>';}
     html+='<p><small>Valoración orientativa según precios internos de ATCM para la zona. No es una tasación oficial ni un compromiso de alquiler o venta.</small></p>';
     document.getElementById('atcm-val-resultado').innerHTML='<div class="caja">'+html+'</div>';
     document.getElementById('atcm-val-resultado').scrollIntoView({behavior:'smooth',block:'nearest'});
-    if(rc){fetch('https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC?RefCat='+encodeURIComponent(rc)).then(function(r){return r.json();}).then(function(d){var el=document.getElementById('atcm-catastro-datos');try{var b=d.consulta_dnprcResult.bico.bi;el.innerHTML='Superficie construida: <strong>'+(b.debi.sfc||'—')+' m²</strong> · Año de construcción: <strong>'+(b.debi.ant||'—')+'</strong> · Uso: <strong>'+(b.debi.luso||'—')+'</strong>';}catch(e){el.textContent='No se han podido leer los datos no protegidos de esa referencia en Catastro.';}}).catch(function(){var el=document.getElementById('atcm-catastro-datos');if(el)el.textContent='Catastro no ha respondido ahora; la referencia queda anotada en tu valoración.';});}
+    if(dir){
+      var norm=dir.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+      var siglas={CALLE:'CL',AVENIDA:'AV',PLAZA:'PZ',PASEO:'PS',URBANIZACION:'UR',CAMINO:'CM',CARRETERA:'CR',RONDA:'RD',GLORIETA:'GL'};
+      var sigla='CL'; Object.keys(siglas).forEach(function(k){if(norm.indexOf(k)===0||norm.indexOf(' '+k+' ')>=0){sigla=siglas[k];}});
+      var num=(norm.match(/\b(\d{1,4})\b/)||[])[1]||'';
+      var calle=norm.replace(/\b(CALLE|AVENIDA|PLAZA|PASEO|URBANIZACION|CAMINO|CARRETERA|RONDA|GLORIETA|MARBELLA|ESTEPONA|MIJAS|BENAHAVIS|MALAGA)\b/g,' ').replace(/\b\d{1,4}\b/g,' ').replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
+      var mun=norm.indexOf('ESTEPONA')>=0?'ESTEPONA':(norm.indexOf('MIJAS')>=0?'MIJAS':(norm.indexOf('BENAHAVIS')>=0?'BENAHAVIS':'MARBELLA'));
+      var url='https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPLOC?Provincia=MALAGA&Municipio='+mun+'&Sigla='+sigla+'&Calle='+encodeURIComponent(calle)+'&Numero='+encodeURIComponent(num)+'&Bloque=&Escalera=&Planta=&Puerta=';
+      fetch(url).then(function(r){return r.json();}).then(function(d){
+        var el=document.getElementById('atcm-catastro-datos'); if(!el)return;
+        var s=JSON.stringify(d); var m=s.match(/"pc1":"([^"]+)","pc2":"([^"]+)","car":"([^"]+)","cc1":"([^"]+)","cc2":"([^"]+)"/);
+        if(m){el.innerHTML='Tu referencia catastral es: <strong>'+m[1]+m[2]+m[3]+m[4]+m[5]+'</strong>. Te la facilitamos nosotros, como detalle profesional de tu valoración.';}
+        else{el.textContent='Con esa dirección no hemos podido localizar la referencia en Catastro automáticamente. ATCM te la facilitará al revisar tu valoración.';}
+      }).catch(function(){var el=document.getElementById('atcm-catastro-datos');if(el)el.textContent='Catastro no ha respondido ahora. ATCM te facilitará tu referencia catastral al revisar tu valoración.';});
+    }
   });
 })();
 </script>
